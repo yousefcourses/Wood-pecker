@@ -1,306 +1,115 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><title>لوحة التحكم · حضانة نقار الخشب</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap">
+<style>
+:root{--bg:#fff8ee;--card:#fff;--fg:#2b3f3a;--muted:#5f736d;--red:#d9581f;--green:#2f9e5e;--line:#f0dfc8}
+@media(prefers-color-scheme:dark){:root{--bg:#16261f;--card:#203429;--fg:#f6f1e6;--muted:#b9cbbf;--red:#ff9a6b;--green:#6fd397;--line:#34503f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:500 16px/1.8 Tajawal,Tahoma,sans-serif;padding:0 max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
+main{max-width:640px;margin:auto;padding:16px 0 0}
+h1{font-size:1.5rem;margin:8px 0}h2{font-size:1.2rem;margin:22px 0 6px}
+label{display:block;font-weight:700;margin:10px 0 4px}
+input[type=text],input[type=password],textarea,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--fg);font:inherit}
+.btn{min-height:42px;padding:6px 16px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--fg);font:inherit;font-weight:700;cursor:pointer}
+.btn.p{background:var(--red);border-color:var(--red);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px}
+.item{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:8px}
+.item img{width:64px;height:64px;object-fit:cover;border-radius:8px}.item .f{flex:1 1 120px;min-width:0}
+.save{position:sticky;bottom:0;background:var(--bg);padding:12px 0 calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);margin-top:14px}
+.save .btn{width:100%}.m{color:var(--muted)}.ltr{direction:ltr;text-align:left}
+.pop{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+.pc{background:var(--card);border-radius:20px;max-width:380px;width:100%;overflow:hidden;text-align:center}.pc img{width:100%;display:block}.pc div{padding:14px}
+</style></head><body><main id="app"></main>
+<script>
+(function(){
+const el=(t,p,...k)=>{const e=document.createElement(t);Object.assign(e,p||{});e.append(...k);return e};
+const app=document.getElementById('app');
+const LS='wp_admin';let S={};try{S=JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){}
+const gm=location.hostname.match(/^(.+)\.github\.io$/);
+if(gm){S.owner=gm[1];S.repo=location.pathname.split('/')[1]||S.repo||''}
+const saveS=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
+const norm=u=>{u=(u||'').trim();if(!u)return'';if(/^http:\/\//i.test(u))return u.replace(/^http:/i,'https:');return/^https:\/\//i.test(u)?u:'https://'+u};
+const okImg=u=>/^(https:\/\/|data:image\/|images\/)/i.test(u||'');
+let d=null;const st=el('p',{className:'m'});
+async function api(path,opt={}){
+  const r=await fetch('https://api.github.com/repos/'+S.owner+'/'+S.repo+'/'+path,{...opt,headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+S.token,...(opt.body?{'Content-Type':'application/json'}:{})}});
+  if(!r.ok){const e=new Error(r.status===401?'المفتاح غلط أو انتهت صلاحيته':r.status===403?'المفتاح ما معه صلاحية الكتابة (Contents: Read and write)':'خطأ '+r.status);e.status=r.status;throw e}
+  return r.json()}
+const b64=t=>btoa(unescape(encodeURIComponent(t)));
+const unb64=t=>decodeURIComponent(escape(atob(t.replace(/\n/g,''))));
+async function run(fn,busy){st.textContent=busy||'لحظة...';try{await fn();}catch(e){st.textContent='صار خطأ: '+(e.message||e)}}
 
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="robots" content="noindex,nofollow">
-  <title>لوحة التحكم · حضانة نقار الخشب</title>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap">
-  <style>
-    :root {
-      --bg: #fff8ee;
-      --card: #fff;
-      --fg: #2b3f3a;
-      --muted: #5f736d;
-      --red: #d9581f;
-      --green: #2f9e5e;
-      --line: #f0dfc8
-    }
+function login(){
+  app.replaceChildren();
+  const o=el('input',{type:'text',value:S.owner||'',dir:'ltr'}),r=el('input',{type:'text',value:S.repo||'',dir:'ltr'}),t=el('input',{type:'password',dir:'ltr',placeholder:'github_pat_...'});
+  app.append(el('h1',{textContent:'🔐 لوحة تحكم الموقع'}),
+   el('p',{className:'m',textContent:'ادخل مفتاح GitHub مرة وحدة، وبينحفظ عالجهاز هاد بس.'}),
+   ...(gm?[]:[el('label',{textContent:'اسم حساب GitHub'}),o,el('label',{textContent:'اسم الـ Repository'}),r]),
+   el('label',{textContent:'مفتاح GitHub (Fine-grained token)'}),t,
+   el('p',{className:'m',textContent:'من GitHub: Settings ← Developer settings ← Personal access tokens ← Fine-grained tokens ← Generate. اختار الـ repository تبع الموقع بس، وصلاحية Contents: Read and write.'}),
+   el('div',{className:'row'},el('button',{className:'btn p',type:'button',textContent:'دخول',onclick:()=>run(async()=>{
+     S.owner=o.value.trim()||S.owner;S.repo=r.value.trim()||S.repo;S.token=t.value.trim();
+     if(!S.token||!S.owner||!S.repo)throw new Error('عبّي كل الحقول');
+     await api('');saveS();await load()})})),st)}
 
-    @media(prefers-color-scheme:dark) {
-      :root {
-        --bg: #16261f;
-        --card: #203429;
-        --fg: #f6f1e6;
-        --muted: #b9cbbf;
-        --red: #ff9a6b;
-        --green: #6fd397;
-        --line: #34503f
-      }
-    }
+async function load(){
+  st.textContent='عم بحمّل...';
+  let cfg=null;
+  try{const r=await fetch('config.json?'+Date.now());if(!r.ok)throw 0;cfg=await r.json()}
+  catch(e){
+    const t=await (await fetch('index.html?'+Date.now())).text();
+    const m=t.match(/<script type="application\/json" id="cfg">([\s\S]*?)<\/script>/);cfg=m?JSON.parse(m[1]):{}}
+  d=cfg;d.gallery=d.gallery||[];d.ad=Object.assign({on:false,img:'',title:'',text:'',btn:'اعرف أكثر',link:'',freq:'session',v:0},d.ad);
+  draw();st.textContent=''}
 
-    * {
-      box-sizing: border-box
-    }
+function pick(cb){const i=el('input',{type:'file',accept:'image/*'});i.onchange=()=>i.files[0]&&run(async()=>{cb(await prep(i.files[0]));st.textContent=''},'عم بجهّز الصورة...');i.click()}
+async function prep(f){const bm=await createImageBitmap(f),k=Math.min(1,1200/Math.max(bm.width,bm.height));
+  const c=el('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+  const u=c.toDataURL('image/jpeg',.8);return{p:u,b:u.split(',')[1]}}
+const btn=(t,f)=>el('button',{className:'btn',type:'button',textContent:t,onclick:f});
+const txt=(o,k,ph,ta)=>{const i=el(ta?'textarea':'input',ta?{rows:3}:{type:'text'});i.value=o[k]||'';i.placeholder=ph||'';i.oninput=()=>o[k]=i.value;return i};
+const lab=(t,n)=>el('div',{},el('label',{textContent:t}),n);
+const mv=(i,n)=>{const j=i+n;if(j<0||j>=d.gallery.length)return;[d.gallery[i],d.gallery[j]]=[d.gallery[j],d.gallery[i]];draw()};
+function preview(){const A=d.ad,h=norm(A.link),p=el('div',{className:'pop',onclick:e=>{if(e.target===p)p.remove()}});
+  const src=A._p||A.img;const c=el('div',{className:'pc'},...(okImg(src)?[el('img',{src,alt:''})]:[]),el('div',{},...(A.title?[el('h3',{textContent:A.title})]:[]),...(A.text?[el('p',{textContent:A.text})]:[]),...(h?[el('a',{className:'btn p',href:h,target:'_blank',rel:'noopener',textContent:A.btn||'اعرف أكثر',style:'display:inline-flex;align-items:center;text-decoration:none'})]:[]),el('p',{},btn('إغلاق',()=>p.remove()))));
+  p.append(c);document.body.append(p)}
 
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--fg);
-      font: 500 16px/1.8 Tajawal, Tahoma, sans-serif;
-      padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left))
-    }
+function draw(){
+  app.replaceChildren();const A=d.ad;
+  const on=el('input',{type:'checkbox',checked:!!A.on});on.onchange=()=>A.on=on.checked;
+  const fr=el('select');[['session','مرة لكل زيارة'],['day','مرة باليوم'],['always','كل مرة بيفتح الموقع']].forEach(([v,t])=>fr.append(el('option',{value:v,textContent:t,selected:A.freq===v})));fr.onchange=()=>A.freq=fr.value;
+  const ln=txt(A,'link','https://wa.me/962796338025');ln.dir='ltr';
+  const th=A._p||A.img;
+  app.append(el('h1',{textContent:'⚙️ لوحة التحكم'}),
+   el('h2',{textContent:'📢 إعلان منبثق'}),
+   el('div',{className:'card'},el('label',{},on,' تفعيل الإعلان'),
+    el('div',{className:'row'},...(okImg(th)?[el('img',{src:th,alt:'',style:'width:72px;height:72px;object-fit:cover;border-radius:10px'})]:[]),
+     btn(A.img||A._p?'تغيير صورة الإعلان':'إضافة صورة للإعلان',()=>pick(r=>{A._p=r.p;A._b=r.b;draw()})),
+     ...(th?[btn('إزالة الصورة',()=>{A.img='';delete A._p;delete A._b;draw()})]:[])),
+    lab('العنوان',txt(A,'title','مثال: خصم على التسجيل')),lab('النص',txt(A,'text','تفاصيل الإعلان',1)),
+    lab('رابط الإعلان (لما حدا يكبس عليه)',ln),lab('كتابة الزر',txt(A,'btn','اعرف أكثر')),lab('كم مرة يظهر؟',fr),
+    el('div',{className:'row'},btn('معاينة الإعلان',preview))),
+   el('h2',{textContent:'🖼️ صور الموقع'}));
+  d.gallery.forEach((g,i)=>{
+    app.append(el('div',{className:'item'},el('img',{src:g._p||g.src,alt:''}),el('div',{className:'f'},txt(g,'alt','وصف الصورة')),
+     btn('استبدال',()=>pick(r=>{g._p=r.p;g._b=r.b;draw()})),btn('↑',()=>mv(i,-1)),btn('↓',()=>mv(i,1)),
+     btn(g._d?'تأكيد الحذف؟':'🗑',()=>{if(g._d)d.gallery.splice(i,1);else g._d=1;draw()})))});
+  app.append(btn('➕ إضافة صورة',()=>pick(r=>{d.gallery.push({src:'',alt:'',_p:r.p,_b:r.b});draw()})),
+   el('div',{className:'card m'},el('b',{textContent:'كيف بتنشر التعديل؟'}),el('br'),'1) اكبس "تنزيل ملف التعديلات" تحت.',el('br'),'2) افتح الـ repository تبع الموقع على GitHub ← Add file ← Upload files.',el('br'),'3) اسحب ملف config.json اللي نزل ← Commit changes.',el('br'),'بعد دقيقة بيظهر التعديل على الموقع.'),
+   st,el('div',{className:'save'},el('button',{className:'btn p',type:'button',textContent:'تنزيل ملف التعديلات',onclick:()=>run(save,'لحظة...')})))}
 
-    main {
-      max-width: 640px;
-      margin: auto;
-      padding: 16px 0 0
-    }
+async function save(){
+  for(const g of [d.ad,...d.gallery]){const k=g===d.ad?'img':'src';if(g._p)g[k]=g._p}
+  d.gallery=d.gallery.filter(g=>g.src);
+  d.ad.link=norm(d.ad.link);d.ad.v=Date.now();
+  const json=JSON.stringify(d,(k,v)=>k[0]==='_'?undefined:v);
+  const a=el('a',{href:URL.createObjectURL(new Blob([json],{type:'application/json'})),download:'config.json'});
+  document.body.append(a);a.click();a.remove();
+  st.textContent='نزل ملف config.json ✅ هلأ ارفعه على GitHub حسب الخطوات فوق.'}
 
-    h1 {
-      font-size: 1.5rem;
-      margin: 8px 0
-    }
-
-    h2 {
-      font-size: 1.2rem;
-      margin: 22px 0 6px
-    }
-
-    label {
-      display: block;
-      font-weight: 700;
-      margin: 10px 0 4px
-    }
-
-    input[type=text],
-    input[type=password],
-    textarea,
-    select {
-      width: 100%;
-      padding: 10px;
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      background: var(--card);
-      color: var(--fg);
-      font: inherit
-    }
-
-    .btn {
-      min-height: 42px;
-      padding: 6px 16px;
-      border-radius: 999px;
-      border: 2px solid var(--line);
-      background: var(--card);
-      color: var(--fg);
-      font: inherit;
-      font-weight: 700;
-      cursor: pointer
-    }
-
-    .btn.p {
-      background: var(--red);
-      border-color: var(--red);
-      color: #fff
-    }
-
-    .row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      margin-top: 8px
-    }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 12px;
-      margin-top: 10px
-    }
-
-    .item {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 8px;
-      margin-bottom: 8px
-    }
-
-    .item img {
-      width: 64px;
-      height: 64px;
-      object-fit: cover;
-      border-radius: 8px
-    }
-
-    .item .f {
-      flex: 1 1 120px;
-      min-width: 0
-    }
-
-    .save {
-      position: sticky;
-      bottom: 0;
-      background: var(--bg);
-      padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
-      border-top: 1px solid var(--line);
-      margin-top: 14px
-    }
-
-    .save .btn {
-      width: 100%
-    }
-
-    .m {
-      color: var(--muted)
-    }
-
-    .ltr {
-      direction: ltr;
-      text-align: left
-    }
-
-    .pop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, .6);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 9
-    }
-
-    .pc {
-      background: var(--card);
-      border-radius: 20px;
-      max-width: 380px;
-      width: 100%;
-      overflow: hidden;
-      text-align: center
-    }
-
-    .pc img {
-      width: 100%;
-      display: block
-    }
-
-    .pc div {
-      padding: 14px
-    }
-  </style>
-</head>
-
-<body>
-  <main id="app"></main>
-  <script>
-    (function () {
-      const el = (t, p, ...k) => { const e = document.createElement(t); Object.assign(e, p || {}); e.append(...k); return e };
-      const app = document.getElementById('app');
-      const LS = 'wp_admin'; let S = {}; try { S = JSON.parse(localStorage.getItem(LS) || '{}') } catch (e) { }
-      const gm = location.hostname.match(/^(.+)\.github\.io$/);
-      if (gm) { S.owner = gm[1]; S.repo = location.pathname.split('/')[1] || S.repo || '' }
-      const saveS = () => { try { localStorage.setItem(LS, JSON.stringify(S)) } catch (e) { } };
-      const norm = u => { u = (u || '').trim(); if (!u) return ''; if (/^http:\/\//i.test(u)) return u.replace(/^http:/i, 'https:'); return /^https:\/\//i.test(u) ? u : 'https://' + u };
-      const okImg = u => /^(https:\/\/|data:image\/|images\/)/i.test(u || '');
-      let d = null; const st = el('p', { className: 'm' });
-      async function api(path, opt = {}) {
-        const r = await fetch('https://api.github.com/repos/' + S.owner + '/' + S.repo + '/' + path, { ...opt, headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + S.token, ...(opt.body ? { 'Content-Type': 'application/json' } : {}) } });
-        if (!r.ok) { const e = new Error(r.status === 401 ? 'المفتاح غلط أو انتهت صلاحيته' : r.status === 403 ? 'المفتاح ما معه صلاحية الكتابة (Contents: Read and write)' : 'خطأ ' + r.status); e.status = r.status; throw e }
-        return r.json()
-      }
-      const b64 = t => btoa(unescape(encodeURIComponent(t)));
-      const unb64 = t => decodeURIComponent(escape(atob(t.replace(/\n/g, ''))));
-      async function run(fn, busy) { st.textContent = busy || 'لحظة...'; try { await fn(); } catch (e) { st.textContent = 'صار خطأ: ' + (e.message || e) } }
-
-      function login() {
-        app.replaceChildren();
-        const o = el('input', { type: 'text', value: S.owner || '', dir: 'ltr' }), r = el('input', { type: 'text', value: S.repo || '', dir: 'ltr' }), t = el('input', { type: 'password', dir: 'ltr', placeholder: 'github_pat_...' });
-        app.append(el('h1', { textContent: '🔐 لوحة تحكم الموقع' }),
-          el('p', { className: 'm', textContent: 'ادخل مفتاح GitHub مرة وحدة، وبينحفظ عالجهاز هاد بس.' }),
-          ...(gm ? [] : [el('label', { textContent: 'اسم حساب GitHub' }), o, el('label', { textContent: 'اسم الـ Repository' }), r]),
-          el('label', { textContent: 'مفتاح GitHub (Fine-grained token)' }), t,
-          el('p', { className: 'm', textContent: 'من GitHub: Settings ← Developer settings ← Personal access tokens ← Fine-grained tokens ← Generate. اختار الـ repository تبع الموقع بس، وصلاحية Contents: Read and write.' }),
-          el('div', { className: 'row' }, el('button', {
-            className: 'btn p', type: 'button', textContent: 'دخول', onclick: () => run(async () => {
-              S.owner = o.value.trim() || S.owner; S.repo = r.value.trim() || S.repo; S.token = t.value.trim();
-              if (!S.token || !S.owner || !S.repo) throw new Error('عبّي كل الحقول');
-              await api(''); saveS(); await load()
-            })
-          })), st)
-      }
-
-      async function load() {
-        st.textContent = 'عم بحمّل...';
-        let cfg = null;
-        try { const j = await api('contents/config.json'); cfg = JSON.parse(unb64(j.content)) }
-        catch (e) {
-          if (e.status === 401 || e.status === 403) throw e;
-          const t = await (await fetch('index.html?' + Date.now())).text();
-          const m = t.match(/<script type="application\/json" id="cfg">([\s\S]*?)<\/script>/); cfg = m ? JSON.parse(m[1]) : {}
-        }
-        d = cfg; d.gallery = d.gallery || []; d.ad = Object.assign({ on: false, img: '', title: '', text: '', btn: 'اعرف أكثر', link: '', freq: 'session', v: 0 }, d.ad);
-        draw(); st.textContent = ''
-      }
-
-      function pick(cb) { const i = el('input', { type: 'file', accept: 'image/*' }); i.onchange = () => i.files[0] && run(async () => { cb(await prep(i.files[0])); st.textContent = '' }, 'عم بجهّز الصورة...'); i.click() }
-      async function prep(f) {
-        const bm = await createImageBitmap(f), k = Math.min(1, 1600 / Math.max(bm.width, bm.height));
-        const c = el('canvas'); c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
-        const u = c.toDataURL('image/jpeg', .85); return { p: u, b: u.split(',')[1] }
-      }
-      const btn = (t, f) => el('button', { className: 'btn', type: 'button', textContent: t, onclick: f });
-      const txt = (o, k, ph, ta) => { const i = el(ta ? 'textarea' : 'input', ta ? { rows: 3 } : { type: 'text' }); i.value = o[k] || ''; i.placeholder = ph || ''; i.oninput = () => o[k] = i.value; return i };
-      const lab = (t, n) => el('div', {}, el('label', { textContent: t }), n);
-      const mv = (i, n) => { const j = i + n; if (j < 0 || j >= d.gallery.length) return;[d.gallery[i], d.gallery[j]] = [d.gallery[j], d.gallery[i]]; draw() };
-      function preview() {
-        const A = d.ad, h = norm(A.link), p = el('div', { className: 'pop', onclick: e => { if (e.target === p) p.remove() } });
-        const src = A._p || A.img; const c = el('div', { className: 'pc' }, ...(okImg(src) ? [el('img', { src, alt: '' })] : []), el('div', {}, ...(A.title ? [el('h3', { textContent: A.title })] : []), ...(A.text ? [el('p', { textContent: A.text })] : []), ...(h ? [el('a', { className: 'btn p', href: h, target: '_blank', rel: 'noopener', textContent: A.btn || 'اعرف أكثر', style: 'display:inline-flex;align-items:center;text-decoration:none' })] : []), el('p', {}, btn('إغلاق', () => p.remove()))));
-        p.append(c); document.body.append(p)
-      }
-
-      function draw() {
-        app.replaceChildren(); const A = d.ad;
-        const on = el('input', { type: 'checkbox', checked: !!A.on }); on.onchange = () => A.on = on.checked;
-        const fr = el('select');[['session', 'مرة لكل زيارة'], ['day', 'مرة باليوم'], ['always', 'كل مرة بيفتح الموقع']].forEach(([v, t]) => fr.append(el('option', { value: v, textContent: t, selected: A.freq === v }))); fr.onchange = () => A.freq = fr.value;
-        const ln = txt(A, 'link', 'https://wa.me/962796338025'); ln.dir = 'ltr';
-        const th = A._p || A.img;
-        app.append(el('div', { className: 'row', style: 'justify-content:space-between' }, el('h1', { textContent: '⚙️ لوحة التحكم', style: 'margin:0' }), btn('خروج', () => { S.token = ''; saveS(); login() })),
-          el('p', { className: 'm ltr', textContent: S.owner + '/' + S.repo }),
-          el('h2', { textContent: '📢 إعلان منبثق' }),
-          el('div', { className: 'card' }, el('label', {}, on, ' تفعيل الإعلان'),
-            el('div', { className: 'row' }, ...(okImg(th) ? [el('img', { src: th, alt: '', style: 'width:72px;height:72px;object-fit:cover;border-radius:10px' })] : []),
-              btn(A.img || A._p ? 'تغيير صورة الإعلان' : 'إضافة صورة للإعلان', () => pick(r => { A._p = r.p; A._b = r.b; draw() })),
-              ...(th ? [btn('إزالة الصورة', () => { A.img = ''; delete A._p; delete A._b; draw() })] : [])),
-            lab('العنوان', txt(A, 'title', 'مثال: خصم على التسجيل')), lab('النص', txt(A, 'text', 'تفاصيل الإعلان', 1)),
-            lab('رابط الإعلان (لما حدا يكبس عليه)', ln), lab('كتابة الزر', txt(A, 'btn', 'اعرف أكثر')), lab('كم مرة يظهر؟', fr),
-            el('div', { className: 'row' }, btn('معاينة الإعلان', preview))),
-          el('h2', { textContent: '🖼️ صور الموقع' }));
-        d.gallery.forEach((g, i) => {
-          app.append(el('div', { className: 'item' }, el('img', { src: g._p || g.src, alt: '' }), el('div', { className: 'f' }, txt(g, 'alt', 'وصف الصورة')),
-            btn('استبدال', () => pick(r => { g._p = r.p; g._b = r.b; draw() })), btn('↑', () => mv(i, -1)), btn('↓', () => mv(i, 1)),
-            btn(g._d ? 'تأكيد الحذف؟' : '🗑', () => { if (g._d) d.gallery.splice(i, 1); else g._d = 1; draw() })))
-        });
-        app.append(btn('➕ إضافة صورة', () => pick(r => { d.gallery.push({ src: '', alt: '', _p: r.p, _b: r.b }); draw() })),
-          st, el('div', { className: 'save' }, el('button', { className: 'btn p', type: 'button', textContent: 'حفظ التعديلات', onclick: () => run(save, 'عم بحفظ...') })))
-      }
-
-      async function save() {
-        for (const g of [d.ad, ...d.gallery]) {
-          const k = g === d.ad ? 'img' : 'src';
-          if (g._b) {
-            const n = 'images/img-' + Date.now() + Math.random().toString(36).slice(2, 6) + '.jpg';
-            await api('contents/' + n, { method: 'PUT', body: JSON.stringify({ message: 'إضافة صورة', content: g._b }) }); g[k] = n; delete g._b; delete g._p
-          }
-        }
-        d.gallery = d.gallery.filter(g => g.src);
-        d.ad.link = norm(d.ad.link); d.ad.v = Date.now();
-        const body = { message: 'تحديث إعدادات الموقع', content: b64(JSON.stringify(d, (k, v) => k[0] === '_' ? undefined : v, 2)) };
-        try { body.sha = (await api('contents/config.json')).sha } catch (e) { if (e.status !== 404) throw e }
-        await api('contents/config.json', { method: 'PUT', body: JSON.stringify(body) });
-        draw(); st.textContent = 'تم الحفظ ✅ التعديل بيظهر على الموقع بعد حوالي دقيقة.'
-      }
-
-      if (S.token && S.owner && S.repo) load().catch(e => { login(); st.textContent = 'صار خطأ: ' + (e.message || e) }); else login();
-    })();
-  </script>
-</body>
-
-</html>
+load().catch(e=>{app.textContent='صار خطأ: '+(e.message||e)});
+})();
+</script></body></html>
